@@ -523,13 +523,19 @@ mod app {
     async fn usb(mut c: usb::Context) -> ! {
         loop {
             // Handle the USB serial terminal.
-            c.shared.usb.lock(|usb| {
+            let (configured, dtr) = c.shared.usb.lock(|usb| {
                 usb.poll(&mut [c
                     .local
                     .usb_terminal
                     .interface_mut()
                     .inner_mut()]);
+                (
+                    usb.state()
+                        == usb_device::device::UsbDeviceState::Configured,
+                    c.local.usb_terminal.interface_mut().inner_mut().dtr(),
+                )
             });
+            c.local.usb_terminal.observe_session(configured, dtr);
 
             c.shared.settings.lock(|settings| {
                 if c.local.usb_terminal.poll(settings).unwrap() {

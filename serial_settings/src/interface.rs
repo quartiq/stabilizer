@@ -4,6 +4,17 @@
 /// Overflows of the output are silently ignored.
 pub struct BestEffortInterface<T>(T);
 
+impl<T: embedded_io::Write + embedded_io::WriteReady> TryWrite
+    for BestEffortInterface<T>
+{
+    fn try_write(&mut self, buf: &[u8]) -> Result<usize, Self::Error> {
+        if buf.is_empty() || !self.0.write_ready()? {
+            return Ok(0);
+        }
+        self.0.write(buf)
+    }
+}
+
 impl<T> BestEffortInterface<T>
 where
     T: embedded_io::Write
@@ -68,4 +79,10 @@ where
     fn read_ready(&mut self) -> Result<bool, Self::Error> {
         self.0.read_ready()
     }
+}
+/// A non-blocking write attempt. `Ok(0)` means retry on a later poll.
+///
+/// Unlike `Write::write_all`, callers must retain the unwritten suffix.
+pub trait TryWrite: embedded_io::ErrorType {
+    fn try_write(&mut self, buf: &[u8]) -> Result<usize, Self::Error>;
 }

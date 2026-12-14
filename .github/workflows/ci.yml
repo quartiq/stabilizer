@@ -23,6 +23,8 @@ jobs:
       - run: cargo fmt --all -- --check
       - run: cargo clippy
       - run: cargo check --all --verbose
+      - name: Serial settings regression tests
+        run: cargo test --locked -p serial_settings --lib --target host-tuple
       - uses: actions/setup-python@v1
         with:
           python-version: 3.12

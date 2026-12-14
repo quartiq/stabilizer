@@ -256,13 +256,19 @@ mod app {
     #[task(priority = 1, shared=[usb, settings], local=[usb_terminal])]
     async fn usb(mut c: usb::Context) -> ! {
         loop {
-            c.shared.usb.lock(|usb| {
+            let (configured, dtr) = c.shared.usb.lock(|usb| {
                 usb.poll(&mut [c
                     .local
                     .usb_terminal
                     .interface_mut()
                     .inner_mut()]);
+                (
+                    usb.state()
+                        == usb_device::device::UsbDeviceState::Configured,
+                    c.local.usb_terminal.interface_mut().inner_mut().dtr(),
+                )
             });
+            c.local.usb_terminal.observe_session(configured, dtr);
 
             c.shared.settings.lock(|settings| {
                 if c.local.usb_terminal.poll(settings).unwrap() {

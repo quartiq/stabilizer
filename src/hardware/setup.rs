@@ -1241,7 +1241,7 @@ where
         let serialize_buffer =
             cortex_m::singleton!(: [u8; 512] = [0u8; 512]).unwrap();
 
-        serial_settings::Runner::new(
+        serial_settings::Runner::new_nonblocking(
             platform::SerialSettingsPlatform {
                 interface: serial_settings::BestEffortInterface::new(
                     usb_serial,
